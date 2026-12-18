@@ -1,4 +1,4 @@
-# demo-api — сервис задач
+# demo-api — сервис задач на ASP.NET (лабы DevOps, Ларин И. С.)
 
 Учебный backend на ASP.NET (.NET 10): проекты и задачи с REST API, PostgreSQL, Docker и Docker Compose.
 
