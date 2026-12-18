@@ -1,4 +1,4 @@
-# demo-api — учебный сервис задач (Docker, PostgreSQL)
+# demo-api — учебный сервис задач на ASP.NET (Docker, PostgreSQL)
 
 Учебный backend на ASP.NET (.NET 10): проекты и задачи с REST API, PostgreSQL, Docker и Docker Compose.
 
