@@ -78,4 +78,40 @@ public class ProjectsApiTests(WebApplicationFactory<Program> factory)
 
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
     }
+
+    [Fact]
+    public async Task Rename_ReturnsRenamedProject()
+    {
+        var project = await _client.CreateProjectAsync();
+        var newName = $"renamed-{Guid.NewGuid():N}";
+
+        var response = await _client.PutAsJsonAsync($"/api/projects/{project.Id}", new { name = newName });
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var renamed = await response.Content.ReadFromJsonAsync<Project>(TestApi.Json);
+        Assert.NotNull(renamed);
+        Assert.Equal(project.Id, renamed.Id);
+        Assert.Equal(newName, renamed.Name);
+    }
+
+    [Fact]
+    public async Task Rename_ToTakenName_ReturnsConflict()
+    {
+        var first = await _client.CreateProjectAsync();
+        var second = await _client.CreateProjectAsync();
+
+        var response = await _client.PutAsJsonAsync($"/api/projects/{second.Id}", new { name = first.Name });
+
+        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Rename_UnknownProject_ReturnsNotFound()
+    {
+        var taken = await _client.CreateProjectAsync();
+
+        var response = await _client.PutAsJsonAsync($"/api/projects/{int.MaxValue}", new { name = taken.Name });
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+    }
 }
