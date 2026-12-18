@@ -24,7 +24,7 @@ public sealed class ProjectsController(ProjectService projects) : ControllerBase
     [HttpGet("{id:int}")]
     [ProducesResponseType<Project>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async кот Task<ActionResult<Project>> Get(int id, CancellationToken ct)
+    public async Task<ActionResult<Project>> Get(int id, CancellationToken ct)
     {
         var project = await projects.GetAsync(id, ct);
         if (project is null)
@@ -84,6 +84,12 @@ public sealed class ProjectsController(ProjectService projects) : ControllerBase
     [ProducesResponseType(StatusCodes.Status409Conflict)]
     public async Task<ActionResult<Project>> Rename(int id, RenameProjectRequest request, CancellationToken ct)
     {
+        // Сначала проверяем, что проект есть: для несуществующего id ответ 404, даже если имя занято
+        if (await projects.GetAsync(id, ct) is null)
+        {
+            return NotFound();
+        }
+
         if (await projects.NameExistsAsync(request.Name, ct))
         {
             return Problem($"Проект «{request.Name}» уже существует", statusCode: StatusCodes.Status409Conflict);

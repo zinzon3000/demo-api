@@ -104,4 +104,14 @@ public class ProjectsApiTests(WebApplicationFactory<Program> factory)
 
         Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
     }
+
+    [Fact]
+    public async Task Rename_UnknownProject_ReturnsNotFound()
+    {
+        var taken = await _client.CreateProjectAsync();
+
+        var response = await _client.PutAsJsonAsync($"/api/projects/{int.MaxValue}", new { name = taken.Name });
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+    }
 }
