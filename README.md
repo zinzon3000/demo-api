@@ -29,6 +29,14 @@ docker compose ps                          # api и db — (healthy)
 
 Сервис: `http://localhost:8080`, adminer: `http://localhost:8083` (сервер `db`, пользователь и БД `demo`).
 
+Проверить, что сервис отвечает:
+
+```powershell
+curl.exe http://localhost:8080/health/ready          # Healthy
+curl.exe http://localhost:8080/api/projects          # список проектов (JSON)
+curl.exe -X POST http://localhost:8080/api/projects -H "Content-Type: application/json" -d '{\"name\":\"Мой проект\"}'
+```
+
 Остановить: `docker compose down`. Удалить вместе с данными: `docker compose down -v`.
 
 ## Как разрабатывать
