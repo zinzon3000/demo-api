@@ -48,6 +48,20 @@ public sealed class InMemoryProjectRepository(InMemoryStore store) : IProjectRep
         }
     }
 
+    public Task<Project?> RenameAsync(int id, string name, CancellationToken ct)
+    {
+        lock (store.Sync)
+        {
+            var index = store.Projects.FindIndex(p => p.Id == id);
+            if (index < 0)
+            {
+                return Task.FromResult<Project?>(null);
+            }
+            store.Projects[index] = store.Projects[index] with { Name = name };
+            return Task.FromResult<Project?>(store.Projects[index]);
+        }
+    }
+
     public Task<ProjectStats> GetStatsAsync(int projectId, CancellationToken ct)
     {
         lock (store.Sync)
