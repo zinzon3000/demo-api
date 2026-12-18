@@ -24,7 +24,7 @@ public sealed class ProjectsController(ProjectService projects) : ControllerBase
     [HttpGet("{id:int}")]
     [ProducesResponseType<Project>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<ActionResult<Project>> Get(int id, CancellationToken ct)
+    public async кот Task<ActionResult<Project>> Get(int id, CancellationToken ct)
     {
         var project = await projects.GetAsync(id, ct);
         if (project is null)
