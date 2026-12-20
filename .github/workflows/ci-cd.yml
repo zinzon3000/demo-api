@@ -107,8 +107,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Login to GHCR
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+          # Windows PowerShell 5.1 дописывает \r\n при передаче через |, поэтому токен идёт флагом
+          docker login ghcr.io -u "${{ github.actor }}" --password "$env:GHCR_TOKEN"
           if ($LASTEXITCODE) { exit 1 }
       - name: Remember current image
         run: |
@@ -161,8 +164,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Deploy selected tag
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+          docker login ghcr.io -u "${{ github.actor }}" --password "$env:GHCR_TOKEN"
+          if ($LASTEXITCODE) { exit 1 }
           $env:API_IMAGE = "${{ env.IMAGE }}".ToLower()
           $env:API_TAG   = "${{ inputs.tag }}"
           docker compose pull api
