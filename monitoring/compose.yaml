@@ -1,0 +1,76 @@
+# Стек мониторинга сервиса задач: метрики, дашборды, алерты, логи.
+#   docker compose -f monitoring/compose.yaml up -d
+#   Prometheus http://localhost:9090   Grafana http://localhost:3000 (admin/admin)
+#   cAdvisor   http://localhost:8081   Dozzle  http://localhost:8888
+name: monitoring
+
+services:
+  prometheus:
+    image: prom/prometheus:latest
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.retention.time=3d
+      - --web.enable-lifecycle
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./alerts.yml:/etc/prometheus/alerts.yml:ro
+      - prometheus-data:/prometheus
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    restart: unless-stopped
+
+  grafana:
+    image: grafana/grafana:latest
+    ports:
+      - "3000:3000"
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: admin
+      GF_USERS_DEFAULT_THEME: light
+      # Локальный учебный стенд: дашборды можно смотреть без входа (только просмотр)
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafana-data:/var/lib/grafana
+    depends_on:
+      - prometheus
+    restart: unless-stopped
+
+  cadvisor:
+    # Docker 29 хранит образы в containerd (containerd-snapshotter), и Docker-драйвер cAdvisor
+    # их не понимает ("failed to identify the read-write layer"). Поэтому cAdvisor читает
+    # контейнеры напрямую из containerd (namespace moby, в котором Docker создаёт контейнеры).
+    image: gcr.io/cadvisor/cadvisor:v0.52.1
+    command:
+      - --docker_only=false
+      - --containerd=/run/containerd/containerd.sock
+      - --containerd-namespace=moby
+      - --housekeeping_interval=5s
+      - --store_container_labels=false
+    ports:
+      - "8081:8080"
+    privileged: true
+    devices:
+      - /dev/kmsg
+    volumes:
+      - /:/rootfs:ro
+      - /sys:/sys:ro
+      - /run/containerd:/run/containerd:ro
+      - /dev/disk/:/dev/disk:ro
+    restart: unless-stopped
+
+  dozzle:
+    image: amir20/dozzle:latest
+    ports:
+      - "8888:8080"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    restart: unless-stopped
+
+volumes:
+  prometheus-data:
+  grafana-data:

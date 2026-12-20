@@ -1,0 +1,44 @@
+# Откуда Prometheus берёт метрики и какие правила проверяет
+global:
+  scrape_interval: 5s        # как часто опрашивать цели
+  evaluation_interval: 5s    # как часто вычислять правила алертов
+
+rule_files:
+  - /etc/prometheus/alerts.yml
+
+scrape_configs:
+  # Сам сервис задач: prometheus-net отдаёт /metrics (HTTP-запросы, время ответа, процесс .NET).
+  # api опубликован на порту 8080 хоста, из контейнера Prometheus он виден как host.docker.internal.
+  - job_name: demo-api
+    metrics_path: /metrics
+    static_configs:
+      - targets: ["host.docker.internal:8080"]
+
+  # cAdvisor: ресурсы контейнеров (память, CPU, время старта).
+  - job_name: cadvisor
+    static_configs:
+      - targets: ["cadvisor:8080"]
+    # В режиме containerd cAdvisor кладёт в лейбл name id контейнера.
+    # Возвращаем привычные имена контейнеров по образу (в стеке у каждого образа один контейнер).
+    metric_relabel_configs:
+      - source_labels: [image]
+        regex: "(?:.*/)?demo-api:.*"
+        target_label: name
+        replacement: demo-api-1
+      - source_labels: [image]
+        regex: "(?:.*/)?postgres:.*"
+        target_label: name
+        replacement: demo-db-1
+      - source_labels: [image]
+        regex: "(?:.*/)?adminer:.*"
+        target_label: name
+        replacement: demo-adminer-1
+      - source_labels: [image]
+        regex: "(?:.*/)?(prometheus|grafana|cadvisor|dozzle):.*"
+        target_label: name
+        replacement: monitoring-${1}-1
+
+  # Prometheus сам о себе.
+  - job_name: prometheus
+    static_configs:
+      - targets: ["localhost:9090"]
