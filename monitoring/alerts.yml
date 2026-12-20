@@ -1,0 +1,53 @@
+groups:
+  - name: demo-api
+    rules:
+      # Сервис не отвечает на /metrics: контейнер остановлен или процесс завис.
+      - alert: ApiDown
+        expr: up{job="demo-api"} == 0
+        for: 30s
+        labels:
+          severity: critical
+        annotations:
+          summary: "demo-api недоступен для Prometheus"
+
+      # Больше 5% ответов — ошибки 5xx.
+      - alert: ApiHighErrorRate
+        expr: |
+          sum(rate(http_requests_received_total{job="demo-api", code=~"5.."}[1m]))
+            / sum(rate(http_requests_received_total{job="demo-api"}[1m])) > 0.05
+        for: 30s
+        labels:
+          severity: warning
+        annotations:
+          summary: "Доля ошибок 5xx {{ $value | humanizePercentage }}"
+
+      # 95-й перцентиль времени ответа больше 1 секунды.
+      - alert: ApiSlowRequests
+        expr: |
+          histogram_quantile(0.95,
+            sum by (le) (rate(http_request_duration_seconds_bucket{job="demo-api"}[1m]))) > 1
+        for: 30s
+        labels:
+          severity: warning
+        annotations:
+          summary: "p95 времени ответа {{ $value | humanizeDuration }}"
+
+      # Процесс сервиса перезапускался за последние 5 минут (crash, OOM).
+      # Время старта процесса берём из метрик самого сервиса: process_start_time_seconds меняется при каждом новом запуске.
+      - alert: ContainerRestarted
+        expr: changes(process_start_time_seconds{job="demo-api"}[5m]) > 0
+        labels:
+          severity: warning
+        annotations:
+          summary: "demo-api перезапускался за последние 5 минут"
+
+      # Память контейнера больше 80% лимита (по данным cAdvisor).
+      - alert: ContainerHighMemory
+        expr: |
+          max(container_memory_working_set_bytes{name="demo-api-1"})
+            / max(container_spec_memory_limit_bytes{name="demo-api-1"}) > 0.8
+        for: 15s
+        labels:
+          severity: warning
+        annotations:
+          summary: "Память demo-api-1 {{ $value | humanizePercentage }} от лимита"
